@@ -1,0 +1,2 @@
+# MovieRecommendation_system
+基于简单的协同算法实现的豆瓣电影热榜前50的电影可视化系统
