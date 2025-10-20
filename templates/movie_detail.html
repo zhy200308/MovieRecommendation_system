@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} - 电影推荐系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <!-- 左侧海报 -->
+        <div class="col-md-4">
+            <div class="movie-poster card" style="background-color: #1f1f1f; border: 1px solid rgba(255,255,255,0.1);">
+                <img src="https://images.weserv.nl/?url={{ movie.image_url }}"
+                     class="card-img-top" 
+                     alt="{{ movie.title }}"
+                     style="width: 100%; height: auto;">
+                <div class="card-body text-center">
+                    <div class="rating mb-2">
+                        <span class="display-4 text-warning">{{ movie.rating }}</span>
+                        <small class="text-muted">/10</small>
+                    </div>
+                    <p class="text-muted mb-0">{{ movie.review_count|format_number }}人评分</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧信息 -->
+        <div class="col-md-8">
+            <div class="movie-info card" style="background-color: #1f1f1f; border: 1px solid rgba(255,255,255,0.1);">
+                <div class="card-body">
+                    <h1 class="movie-title mb-3">
+                        {{ movie.title }}
+                        {% if movie.foreign_title %}
+                        <small class="text-muted d-block">{{ movie.foreign_title }}</small>
+                        {% endif %}
+                    </h1>
+                    
+                    <div class="movie-meta mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><i class="fas fa-calendar-alt fa-fw text-primary"></i> 上映年份：{{ movie.year }}</p>
+                                <p><i class="fas fa-globe fa-fw text-primary"></i> 制片国家：{{ movie.country }}</p>
+                                <p><i class="fas fa-film fa-fw text-primary"></i> 类型：{{ movie.leixing }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p>
+                                    <i class="fas fa-user-tie fa-fw text-primary"></i> 导演：
+                                    {% for director in movie.director.split(' ') %}
+                                        {% if not loop.first and not loop.last %}
+                                            {{ director }}
+                                        {% endif %}
+                                    {% endfor %}
+                                </p>
+                                <p>
+                                    <i class="fas fa-users fa-fw text-primary"></i> 主演：
+                                    {% for actor in movie.actor.split('  ')[0:3] %}
+                                        {{ actor }}{% if not loop.last %}, {% endif %}
+                                    {% endfor %}
+                                    {% if movie.actor.split('  ')|length > 3 %}等{% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 剧情简介 -->
+                    <div class="movie-description mb-4">
+                        <h5 class="border-bottom pb-2">
+                            <i class="fas fa-quote-left text-primary"></i> 
+                            剧情简介
+                        </h5>
+                        <p class="text-muted">{{ movie.description }}</p>
+                    </div>
+                    
+                    <!-- 相关信息 -->
+                    <div class="movie-info">
+                        <h5 class="border-bottom pb-2">
+                            <i class="fas fa-info-circle text-primary"></i> 
+                            相关信息
+                        </h5>
+                        <p class="text-muted">{{ movie.info }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 推荐按钮 -->
+            <div class="mt-4 text-center">
+                <button class="btn btn-primary btn-lg recommend-btn" data-movie-id="{{ movie.id }}">
+                    <i class="fas fa-thumbs-up mr-2"></i>推荐这部电影
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加样式 -->
+<style>
+.movie-poster {
+    position: sticky;
+    top: 2rem;
+}
+
+.movie-title {
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.movie-title small {
+    font-size: 1rem;
+    margin-top: 0.5rem;
+}
+
+.movie-meta p {
+    margin-bottom: 0.5rem;
+}
+
+.movie-meta i {
+    width: 20px;
+    text-align: center;
+    margin-right: 0.5rem;
+}
+
+.rating {
+    line-height: 1;
+}
+
+.recommend-btn {
+    padding: 1rem 2rem;
+    font-size: 1.2rem;
+}
+
+@media (max-width: 768px) {
+    .movie-poster {
+        position: static;
+        margin-bottom: 2rem;
+    }
+}
+</style>
+
+<!-- 添加交互脚本 -->
+{% block scripts %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    $('.recommend-btn').click(function() {
+        const movieId = $(this).data('movie-id');
+        
+        $.ajax({
+            url: '{{ url_for("recommend_movie") }}',
+            method: 'POST',
+            data: { movie_id: movieId },
+            success: function(response) {
+                if (response.success) {
+                    $('#successToast').find('.toast-body').text('推荐成功！');
+                    $('#successToast').toast('show');
+                } else {
+                    $('#errorToast').find('.toast-body').text(response.message);
+                    $('#errorToast').toast('show');
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %} 

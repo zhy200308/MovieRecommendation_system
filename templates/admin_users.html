@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - 电影推荐系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card" style="background-color: #1f1f1f; border: 1px solid rgba(255,255,255,0.1);">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">用户管理</h4>
+            <a href="{{ url_for('profile') }}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-arrow-left mr-2"></i>返回个人中心
+            </a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>头像</th>
+                            <th>用户名</th>
+                            <th>昵称</th>
+                            <th>注册时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ user.id }}</td>
+                            <td>
+                                <img src="{{ get_server_url() }}{{ user.avatar_url }}" 
+                                     class="rounded-circle" 
+                                     style="width: 40px; height: 40px; object-fit: cover;"
+                                     alt="头像">
+                            </td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.nickname or '-' }}</td>
+                            <td>{{ user.created_at|datetime }}</td>
+                            <td>
+                                {% if user.username != 'admin' %}
+                                <button class="btn btn-sm btn-info edit-user" 
+                                        data-id="{{ user.id }}"
+                                        data-username="{{ user.username }}"
+                                        data-nickname="{{ user.nickname or '' }}">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger delete-user" 
+                                        data-id="{{ user.id }}"
+                                        data-username="{{ user.username }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 编辑用户模态框 -->
+<div class="modal fade" id="editUserModal" tabindex="-1" role="dialog" aria-labelledby="editUserModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editUserModalLabel">编辑用户</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="关闭">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="editUserForm" autocomplete="off">
+                    <input type="hidden" name="user_id" id="editUserId">
+                    
+                    <div class="form-group">
+                        <label for="editUsername">账号</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text">
+                                    <i class="fas fa-user"></i>
+                                </span>
+                            </div>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="editUsername" 
+                                   name="username"
+                                   autocomplete="username" 
+                                   readonly>
+                        </div>
+                        <small class="form-text text-muted">账号不可修改</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editNickname">昵称</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text">
+                                    <i class="fas fa-id-card"></i>
+                                </span>
+                            </div>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="editNickname" 
+                                   name="nickname"
+                                   autocomplete="nickname">
+                        </div>
+                        <small class="form-text text-muted">设置用户显示的昵称</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="editPassword">新密码</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text">
+                                    <i class="fas fa-lock"></i>
+                                </span>
+                            </div>
+                            <input type="password" 
+                                   class="form-control" 
+                                   id="editPassword"
+                                   name="new_password" 
+                                   autocomplete="new-password"
+                                   placeholder="留空则保持不变">
+                        </div>
+                        <small class="form-text text-muted">如不修改密码请留空</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" 
+                        class="btn btn-secondary" 
+                        data-dismiss="modal">
+                    <i class="fas fa-times mr-2"></i>取消
+                </button>
+                <button type="button" 
+                        class="btn btn-primary" 
+                        id="saveUserEdit">
+                    <i class="fas fa-save mr-2"></i>保存
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+<div class="modal fade" id="deleteUserModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除用户 <strong id="deleteUsername"></strong> 吗？</p>
+                <p class="text-danger">此操作不可恢复！</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 添加样式 -->
+<style>
+.modal-content {
+    background-color: #1f1f1f;
+    color: #ffffff;
+}
+
+.modal-header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.modal-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.input-group-text {
+    background-color: #2d2d2d;
+    border-color: #444;
+    color: #ffffff;
+}
+
+.form-control {
+    background-color: #2d2d2d;
+    border-color: #444;
+    color: #ffffff;
+}
+
+.form-control:focus {
+    background-color: #2d2d2d;
+    border-color: #3498db;
+    color: #ffffff;
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+.form-control[readonly] {
+    background-color: #252525;
+}
+
+.text-muted {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.close {
+    color: #ffffff;
+    text-shadow: none;
+}
+
+.close:hover {
+    color: #ffffff;
+    opacity: 0.75;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // 编辑用户
+    $('.edit-user').click(function() {
+        const userId = $(this).data('id');
+        const username = $(this).data('username');
+        const nickname = $(this).data('nickname');
+        
+        $('#editUserId').val(userId);
+        $('#editUsername').val(username);
+        $('#editNickname').val(nickname);
+        $('#editUserModal').modal('show');
+    });
+    
+    // 保存编辑
+    $('#saveUserEdit').click(function() {
+        const formData = $('#editUserForm').serialize();
+        
+        $.ajax({
+            url: '{{ url_for("admin_edit_user") }}',
+            method: 'POST',
+            data: formData,
+            success: function(response) {
+                if (response.success) {
+                    $('#editUserModal').modal('hide');
+                    $('#successToast').find('.toast-body').text('用户信息更新成功');
+                    $('#successToast').toast('show');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    $('#errorToast').find('.toast-body').text(response.message);
+                    $('#errorToast').toast('show');
+                }
+            }
+        });
+    });
+    
+    // 删除用户
+    $('.delete-user').click(function() {
+        const userId = $(this).data('id');
+        const username = $(this).data('username');
+        
+        $('#deleteUsername').text(username);
+        $('#confirmDelete').data('id', userId);
+        $('#deleteUserModal').modal('show');
+    });
+    
+    // 确认删除
+    $('#confirmDelete').click(function() {
+        const userId = $(this).data('id');
+        
+        $.ajax({
+            url: '{{ url_for("admin_delete_user") }}',
+            method: 'POST',
+            data: { user_id: userId },
+            success: function(response) {
+                if (response.success) {
+                    $('#deleteUserModal').modal('hide');
+                    $('#successToast').find('.toast-body').text('用户已删除');
+                    $('#successToast').toast('show');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    $('#errorToast').find('.toast-body').text(response.message);
+                    $('#errorToast').toast('show');
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %} 

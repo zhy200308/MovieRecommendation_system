@@ -1,0 +1,25 @@
+# 网络请求
+requests>=2.31.0
+
+# 数据处理
+pandas>=2.1.0
+
+# HTML解析
+beautifulsoup4>=4.12.0
+
+# Excel文件支持
+openpyxl>=3.1.2
+
+# 时间处理（pandas依赖）
+python-dateutil>=2.8.2
+
+pytz>=2023.3
+
+# flask
+flask>=2.3.2
+
+# 数据库
+sqlite3>=3.43.0
+
+
+xlrd>=2.0.1

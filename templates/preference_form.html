@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}个性化推荐设置 - 电影推荐系统{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="preference-card">
+                <div class="text-center mb-4">
+                    <h2 class="auth-title">个性化推荐设置</h2>
+                    <p class="text-muted">设置您的观影偏好，获取更精准的推荐</p>
+                </div>
+                <form method="POST" action="{{ url_for('save_preferences_register' if is_new_user else 'save_preferences') }}" class="preference-form needs-validation" id="preferencesForm" novalidate>
+                    <div class="form-group">
+                        <label for="favorite_genre">喜欢的电影类型 <span class="text-danger">*</span></label>
+                        <select class="form-control custom-select" id="favorite_genre" name="favorite_genre" required>
+                            <option value="">请选择电影类型</option>
+                            <option value="剧情" {% if preferences.favorite_genre == '剧情' %}selected{% endif %}>剧情</option>
+                            <option value="动作" {% if preferences.favorite_genre == '动作' %}selected{% endif %}>动作</option>
+                            <option value="喜剧" {% if preferences.favorite_genre == '喜剧' %}selected{% endif %}>喜剧</option>
+                            <option value="科幻" {% if preferences.favorite_genre == '科幻' %}selected{% endif %}>科幻</option>
+                            <option value="爱情" {% if preferences.favorite_genre == '爱情' %}selected{% endif %}>爱情</option>
+                            <option value="动画" {% if preferences.favorite_genre == '动画' %}selected{% endif %}>动画</option>
+                        </select>
+                        <div class="invalid-feedback">
+                            请选择一个电影类型
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="min_rating">最低评分 <span class="text-danger">*</span> <span id="ratingValue">{{ preferences.min_rating or 7.0 }}</span></label>
+                        <input type="range" class="custom-range" id="min_rating" name="min_rating" 
+                               min="0" max="10" step="0.5" value="{{ preferences.min_rating or 7.0 }}" required>
+                        <div class="d-flex justify-content-between">
+                            <span class="rating-value">0</span>
+                            <span class="rating-value">10</span>
+                        </div>
+                        <div class="invalid-feedback">
+                            请设置最低评分
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label for="min_year">最早年份 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="min_year" name="min_year" 
+                                   value="{{ preferences.min_year or 1990 }}" min="1900" max="2024" required>
+                            <div class="invalid-feedback">
+                                请输入有效的年份（1900-2024）
+                            </div>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="max_year">最晚年份 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="max_year" name="max_year" 
+                                   value="{{ preferences.max_year or 2024 }}" min="1900" max="2024" required>
+                            <div class="invalid-feedback">
+                                请输入有效的年份（1900-2024）
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="favorite_actor">喜欢的演员</label>
+                        <input type="text" class="form-control" id="favorite_actor" name="favorite_actor" 
+                               value="{{ preferences.favorite_actor or '' }}" placeholder="例如：周星驰">
+                    </div>
+                    <div class="form-group">
+                        <label for="favorite_director">喜欢的导演</label>
+                        <input type="text" class="form-control" id="favorite_director" name="favorite_director" 
+                               value="{{ preferences.favorite_director or '' }}" placeholder="例如：宫崎骏">
+                    </div>
+                    {% if is_new_user %}
+                    <input type="hidden" name="new_user_id" value="{{ new_user_id }}">
+                    {% endif %}
+                    <div class="text-center mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg px-5">保存设置</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改 Toast 容器的位置和样式 -->
+<div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1050;">
+    <div id="errorToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-danger text-white">
+            <i class="fas fa-exclamation-circle mr-2"></i>
+            <strong class="mr-auto">错误</strong>
+            <button type="button" class="ml-2 mb-1 close" data-dismiss="toast" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+        <div class="toast-body"></div>
+    </div>
+    <div id="successToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="toast-header bg-success text-white">
+            <i class="fas fa-check-circle mr-2"></i>
+            <strong class="mr-auto">成功</strong>
+            <button type="button" class="ml-2 mb-1 close" data-dismiss="toast" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+        <div class="toast-body">设置已保存</div>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // 更新评分显示
+    $('#min_rating').on('input', function() {
+        $('#ratingValue').text(this.value);
+    });
+    
+    // 年份输入验证
+    function validateYears() {
+        const minYear = parseInt($('#min_year').val());
+        const maxYear = parseInt($('#max_year').val());
+        
+        if (minYear > maxYear) {
+            $('#errorToast').find('.toast-body').text('最早年份不能大于最晚年份');
+            $('#errorToast').toast('show');
+            return false;
+        }
+        return true;
+    }
+    
+    // 处理表单提交
+    $('#preferencesForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        if (!this.checkValidity()) {
+            e.stopPropagation();
+            $(this).addClass('was-validated');
+            return;
+        }
+        
+        if (!validateYears()) {
+            return;
+        }
+        
+        // 使用传统的表单提交，而不是 AJAX
+        this.submit();
+    });
+    
+    // 年份输入限制
+    $('#min_year, #max_year').on('input', function() {
+        let value = parseInt($(this).val());
+        if (value < 1900) $(this).val(1900);
+        if (value > 2024) $(this).val(2024);
+    });
+});
+</script>
+{% endblock %}

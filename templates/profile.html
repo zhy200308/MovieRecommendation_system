@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block title %}个人中心 - 电影推荐系统{% endblock %}
+
+{% block content %}
+    <div class="container mt-5">
+        <div class="row" style="min-width: 800px">
+            <!-- 左侧个人信息卡片 -->
+            <div class="col-md-4">
+                <div class="profile-card">
+                    <div class="text-center mb-4">
+                        <div class="avatar-container">
+                            <img src="{{ get_server_url() }}{{ user.avatar_url }}" class="avatar-img" alt="头像">
+                            <button class="btn btn-sm btn-primary avatar-edit" data-toggle="modal"
+                                    data-target="#avatarModal">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                        </div>
+                        <h4 class="mt-3">{{ user.nickname or user.username }}</h4>
+                        <div class="text-muted mb-3">
+                            <i class="fas fa-clock mr-2"></i>最近登录时间 {{ user.created_at|datetime if user.created_at else '未知时间' }}
+                        </div>
+                    </div>
+
+                    <div class="profile-stats">
+                        <div class="row text-center">
+                            <div class="col">
+                                <h5>{{ preferences_count }}</h5>
+                                <small class="text-muted">偏好设置</small>
+                            </div>
+                            <div class="col">
+                                <h5>{{ movie_count }}</h5>
+                                <small class="text-muted">推荐电影</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if is_admin %}
+                    <!-- 管理员功能区 -->
+                    <div class="admin-panel mt-4">
+                        <h5 class="section-title">管理员功能</h5>
+                        <div class="list-group">
+                            <a href="{{ url_for('admin_users_list') }}" class="list-group-item list-group-item-action">
+                                <i class="fas fa-users-cog mr-2"></i>用户管理
+                            </a>
+                            <a href="{{ url_for('dashboard') }}" class="list-group-item list-group-item-action">
+                                <i class="fas fa-chart-bar mr-2"></i>数据展示
+                            </a>
+                            <button class="list-group-item list-group-item-action" id="reloadMoviesBtn">
+                                <i class="fas fa-sync mr-2"></i>更新电影数据
+                            </button>
+                            <button class="list-group-item list-group-item-action" id="reloadCarouselBtn">
+                                <i class="fas fa-images mr-2"></i>更新轮播图
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 加载进度模态框 -->
+                    <div class="modal fade" id="loadingModal" data-backdrop="static" data-keyboard="false">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content" style="background-color: #1f1f1f; color: #ffffff;">
+                                <div class="modal-body text-center p-4">
+                                    <div class="loading-spinner mb-4">
+                                        <i class="fas fa-sync fa-spin fa-3x" style="color: #3498db;"></i>
+                                    </div>
+                                    <h5 class="loading-text mb-4" style="color: #ffffff;">正在更新数据...</h5>
+                                    <div class="progress" style="height: 12px; background-color: #2d2d2d;">
+                                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary"
+                                             role="progressbar"
+                                             style="width: 0%; font-size: 10px; line-height: 12px; font-weight: bold;">
+                                            0%
+                                        </div>
+                                    </div>
+                                    <small class="text-muted mt-3 d-block">请勿关闭窗口，更新完成后将自动刷新</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- 右侧设置面板 -->
+            <div class="col-md-8">
+                <div class="settings-card">
+                    <h5 class="section-title">个人设置</h5>
+                    <form id="profileForm" class="mt-4">
+                        <div class="form-group">
+                            <label>用户名</label>
+                            <input type="text"
+                                   class="form-control"
+                                   value="{{ user.username }}"
+                                   autocomplete="username"
+                                   readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>昵称</label>
+                            <input type="text"
+                                   class="form-control"
+                                   name="nickname"
+                                   autocomplete="nickname"
+                                   value="{{ user.nickname or '' }}"
+                                   placeholder="设置您的昵称">
+                        </div>
+                        <div class="form-group">
+                            <label>修改密码</label>
+                            <input type="password" class="form-control" name="new_password" autocomplete="new-password"
+                                   placeholder="留空则保持不变">
+                        </div>
+                        <div class="form-group">
+                            <label>确认密码</label>
+                            <input type="password" class="form-control" name="confirm_password"
+                                   autocomplete="new-password" placeholder="确认新密码">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save mr-2"></i>保存修改
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 推荐设置卡片 -->
+                <div class="settings-card mt-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="section-title mb-0">推荐设置</h5>
+                        <a href="{{ url_for('preferences') }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-edit mr-2"></i>修改设置
+                        </a>
+                    </div>
+                    <div class="current-preferences mt-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>喜欢的类型：</strong>{{ preferences.favorite_genre or '未设置' }}</p>
+                                <p><strong>最低评分：</strong>{{ preferences.min_rating or '不限' }}</p>
+                                <p><strong>年份范围：</strong>{{ preferences.min_year or '不限' }}
+                                    - {{ preferences.max_year or '不限' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>喜欢的演员：</strong>{{ preferences.favorite_actor or '未设置' }}</p>
+                                <p><strong>喜欢的导演：</strong>{{ preferences.favorite_director or '未设置' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 头像上传模态框 -->
+    <div class="modal fade" id="avatarModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">更换头像</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="avatarForm" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="avatarInput">选择图片</label>
+                            <input type="file"
+                                   class="form-control-file"
+                                   id="avatarInput"
+                                   name="avatar"
+                                   accept="image/*"
+                                   autocomplete="off"
+                                   required>
+                            <small class="form-text text-muted">
+                                支持 jpg、jpeg、png、gif 格式的图片
+                            </small>
+                        </div>
+                        <div class="preview-container mt-3" style="display: none;">
+                            <h6>预览</h6>
+                            <img id="avatarPreview" class="img-fluid rounded" style="max-height: 200px;">
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">上传</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加样式 -->
+    <style>
+        .modal-content {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .progress {
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background-color: #3498db;
+            transition: width 0.3s ease;
+        }
+
+        .loading-spinner {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.7;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        #loadingModal .modal-dialog {
+            max-width: 400px;
+        }
+
+        #loadingModal .modal-body {
+            border-radius: 10px;
+        }
+
+        #loadingModal .text-muted {
+            color: rgba(255, 255, 255, 0.6) !important;
+        }
+    </style>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        $(document).ready(function () {
+            // 处理个人资料更新
+            $('#profileForm').on('submit', function (e) {
+                e.preventDefault();
+
+                const newPassword = $('input[name="new_password"]').val();
+                const confirmPassword = $('input[name="confirm_password"]').val();
+
+                if (newPassword && newPassword !== confirmPassword) {
+                    $('#errorToast').find('.toast-body').text('两次输入的密码不一致');
+                    $('#errorToast').toast('show');
+                    return;
+                }
+
+                $.ajax({
+                    url: '{{ url_for("update_profile") }}',
+                    method: 'POST',
+                    data: $(this).serialize(),
+                    success: function (response) {
+                        if (response.success) {
+                            $('#successToast').find('.toast-body').text('个人资料更新成功');
+                            $('#successToast').toast('show');
+                            setTimeout(() => location.reload(), 1500);
+                        } else {
+                            $('#errorToast').find('.toast-body').text(response.message);
+                            $('#errorToast').toast('show');
+                        }
+                    }
+                });
+            });
+
+            // 头像预览
+            $('#avatarInput').on('change', function (e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        $('#avatarPreview').attr('src', e.target.result);
+                        $('.preview-container').show();
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    $('.preview-container').hide();
+                }
+            });
+
+            // 头像上传处理
+            $('#avatarForm').on('submit', function (e) {
+                e.preventDefault();
+
+                const formData = new FormData(this);
+
+                $.ajax({
+                    url: '{{ url_for("api_upload_avatar") }}',
+                    method: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (response.success) {
+                            // 更新头像预览
+                            $('.avatar-img').attr('src', '{{ get_server_url() }}' + response.avatar_url);
+
+                            // 更新导航栏头像
+                            $('#userDropdown img').attr('src', '{{ get_server_url() }}' + response.avatar_url);
+
+                            // 关闭模态框
+                            $('#avatarModal').modal('hide');
+
+                            // 清空文件输入框和预览
+                            $('#avatarInput').val('');
+                            $('.preview-container').hide();
+
+                            // 显示成功消息
+                            $('#successToast').find('.toast-body').text('头像更新成功');
+                            $('#successToast').toast('show');
+                        } else {
+                            // 显示错误消息
+                            $('#errorToast').find('.toast-body').text(response.message);
+                            $('#errorToast').toast('show');
+                        }
+                    },
+                    error: function () {
+                        $('#errorToast').find('.toast-body').text('上传失败，请稍后重试');
+                        $('#errorToast').toast('show');
+                    }
+                });
+            });
+
+            function startTask(taskType) {
+                const modal = $('#loadingModal');
+                const progressBar = modal.find('.progress-bar');
+                let taskId = null;
+
+                // 显示加载模态框
+                modal.modal('show');
+                progressBar.css('width', '0%').text('0%');
+
+                // 开始任务
+                $.ajax({
+                    url: '{{ url_for("admin_start_task") }}',
+                    method: 'POST',
+                    data: {task_type: taskType},
+                    success: function (response) {
+                        if (response.success) {
+                            taskId = response.task_id;
+                            checkProgress(taskId);
+                        } else {
+                            showError(response.message);
+                            modal.modal('hide');
+                        }
+                    },
+                    error: function () {
+                        showError('启动任务失败');
+                        modal.modal('hide');
+                    }
+                });
+
+                // 检查进度
+                function checkProgress(taskId) {
+                    $.ajax({
+                        url: '{{ url_for("admin_check_progress") }}',
+                        method: 'GET',
+                        data: {task_id: taskId},
+                        success: function (response) {
+                            if (response.success) {
+                                const progress = response.progress;
+                                progressBar.css('width', progress + '%').text(progress + '%');
+
+                                if (progress < 100) {
+                                    // 继续检查进度
+                                    setTimeout(() => checkProgress(taskId), 1000);
+                                } else {
+                                    // 任务完成
+                                    setTimeout(() => {
+                                        modal.modal('hide');
+                                        showSuccess('更新完成！');
+                                        if (response.reload) {
+                                            location.reload();
+                                        }
+                                    }, 1000);
+                                }
+                            } else {
+                                showError(response.message);
+                                modal.modal('hide');
+                            }
+                        },
+                        error: function () {
+                            showError('检查进度失败');
+                            modal.modal('hide');
+                        }
+                    });
+                }
+            }
+
+            // 绑定按钮点击事件
+            $('#reloadMoviesBtn').click(() => startTask('movies'));
+            $('#reloadCarouselBtn').click(() => startTask('carousel'));
+
+            // 显示错误提示
+            function showError(message) {
+                $('#errorToast').find('.toast-body').text(message);
+                $('#errorToast').toast('show');
+            }
+
+            // 显示成功提示
+            function showSuccess(message) {
+                $('#successToast').find('.toast-body').text(message);
+                $('#successToast').toast('show');
+            }
+        });
+    </script>
+{% endblock %} 
